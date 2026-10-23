@@ -11,7 +11,6 @@ import (
 	"code.cloudfoundry.org/app-autoscaler/src/autoscaler/eventgenerator/server"
 	"code.cloudfoundry.org/app-autoscaler/src/autoscaler/healthendpoint"
 	"code.cloudfoundry.org/app-autoscaler/src/autoscaler/helpers"
-	"code.cloudfoundry.org/app-autoscaler/src/autoscaler/helpers/auth"
 	"code.cloudfoundry.org/app-autoscaler/src/autoscaler/models"
 	"code.cloudfoundry.org/app-autoscaler/src/autoscaler/startup"
 	"github.com/prometheus/client_golang/prometheus"
@@ -41,6 +40,8 @@ func main() {
 		healthendpoint.NewDatabaseStatusCollector("autoscaler", "eventgenerator", "appMetricDB", appMetricDB.DB),
 		healthendpoint.NewDatabaseStatusCollector("autoscaler", "eventgenerator", "policyDB", policyDb.DB),
 		httpStatusCollector,
+		helpers.FipsEnabledGauge,
+		helpers.FipsEnforcedGauge,
 	}, true, logger.Session("eventgenerator-prometheus"))
 
 	appManager := aggregator.NewAppManager(logger, clock, *conf.Aggregator, *conf.Pool, policyDb.DB, appMetricDB.DB)
@@ -69,14 +70,16 @@ func main() {
 
 	// Server setup
 	eventgeneratorServer := server.NewServer(logger.Session("http_server"), conf, appMetricDB.DB, policyDb.DB, appManager.QueryAppMetrics, httpStatusCollector)
-	xm := auth.NewXfccAuthMiddleware(logger, conf.CFServer.XFCC)
+	applicationServer := startup.ApplicationServer(
+		startup.Server("https_server", eventgeneratorServer.CreateMtlsServer),
+		startup.XFCCServer("cf_server", logger, conf.CFServer.XFCC, eventgeneratorServer.CreateCFServer),
+	)
 
 	// Start services
 	startup.StartService(logger,
 		startup.Server("eventGenerator", func() (ifrit.Runner, error) { return eventGenerator, nil }),
-		startup.Server("https_server", eventgeneratorServer.CreateMtlsServer),
+		applicationServer,
 		startup.Server("health_server", eventgeneratorServer.CreateHealthServer),
-		startup.Server("cf_server", func() (ifrit.Runner, error) { return eventgeneratorServer.CreateCFServer(xm) }),
 	)
 }
 

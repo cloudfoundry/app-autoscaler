@@ -24,7 +24,7 @@ import (
 	"github.com/go-sql-driver/mysql"
 	. "github.com/onsi/gomega"
 	"github.com/tedsuo/ifrit/ginkgomon_v2"
-	"go.yaml.in/yaml/v4"
+	yaml "go.yaml.in/yaml/v4"
 )
 
 const (
@@ -83,7 +83,11 @@ type ServiceBrokerClient struct {
 	TLS models.TLSCerts `json:"tls"`
 }
 
-func (components *Components) GoRouterProxy(portToForward int) *ginkgomon_v2.Runner {
+func (components *Components) GoRouterProxy(portToForward int, listenPorts ...int) *ginkgomon_v2.Runner {
+	listenPort := components.Ports[GoRouterProxy]
+	if len(listenPorts) > 0 {
+		listenPort = listenPorts[0]
+	}
 	return ginkgomon_v2.New(ginkgomon_v2.Config{
 		Name:              GoRouterProxy,
 		AnsiColorCode:     "32m",
@@ -93,7 +97,7 @@ func (components *Components) GoRouterProxy(portToForward int) *ginkgomon_v2.Run
 		Command: exec.Command(
 			components.Executables[GoRouterProxy],
 			[]string{
-				"--port", fmt.Sprint(components.Ports[GoRouterProxy]),
+				"--port", fmt.Sprint(listenPort),
 				"--forwardTo", fmt.Sprint(portToForward),
 				"--certFile", filepath.Join(testCertDir, "gorouter.crt"),
 				"--keyFile", filepath.Join(testCertDir, "gorouter.key"),
@@ -326,7 +330,6 @@ func (components *Components) PrepareSchedulerConfig(dbURI string, scalingEngine
 		HttpClientTimeout int
 		TestCertDir       string
 		Port              int
-		HttpPort          int
 		DriverClassName   string
 		DBUser            string
 		DBPassword        string
@@ -336,7 +339,6 @@ func (components *Components) PrepareSchedulerConfig(dbURI string, scalingEngine
 		HttpClientTimeout: int(httpClientTimeout / time.Second),
 		TestCertDir:       testCertDir,
 		Port:              components.Ports[Scheduler],
-		HttpPort:          components.Ports[SchedulerCFServer],
 		DriverClassName:   driverClassName,
 		DBUser:            userName,
 		DBPassword:        password,
@@ -364,6 +366,8 @@ func (components *Components) PrepareEventGeneratorConfig(dbURI string, port int
 			},
 			CFServer: helpers.ServerConfig{
 				Port: components.Ports[CfEventGenerator],
+				// integration fixtures do not model the CF instance chain.
+				XFCC: models.XFCCAuth{VerificationMode: "off"},
 			},
 			Server: helpers.ServerConfig{
 				Port: port,
@@ -422,6 +426,7 @@ func (components *Components) PrepareEventGeneratorConfig(dbURI string, port int
 func (components *Components) PrepareScalingEngineConfig(dbURI string, port int, ccUAAURL string, httpClientTimeout time.Duration, tmpDir string) string {
 	conf := seConfig.Config{
 		BaseConfig: configutil.BaseConfig{
+			CFServer: helpers.ServerConfig{XFCC: models.XFCCAuth{VerificationMode: "off"}},
 			Logging: helpers.LoggingConfig{
 				Level: LOGLEVEL,
 			},

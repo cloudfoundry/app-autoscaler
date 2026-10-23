@@ -203,6 +203,16 @@ var _ = Describe("Main", func() {
 	})
 
 	When("running CF server", func() {
+		BeforeEach(func() {
+			cfConfig := conf
+			cfConfig.CFServer.XFCC.VerificationMode = "off" // Fixtures do not model the platform chain.
+			env, err := CFEnvironment("scalingengine-config", cfConfig, conf.CFServer.Port,
+				conf.Server.TLS, conf.CFServer.XFCC.ValidOrgGuid, conf.CFServer.XFCC.ValidSpaceGuid)
+			Expect(err).NotTo(HaveOccurred())
+			for key, value := range env {
+				GinkgoT().Setenv(key, value)
+			}
+		})
 		Describe("GET /v1/liveness", func() {
 			It("should return 200", func() {
 				cfServerURL.Path = "/v1/liveness"
@@ -210,13 +220,13 @@ var _ = Describe("Main", func() {
 				req, err := http.NewRequest(http.MethodGet, cfServerURL.String(), nil)
 				Expect(err).NotTo(HaveOccurred())
 
-				err = SetXFCCCertHeader(req, conf.CFServer.XFCC.ValidOrgGuid, conf.CFServer.XFCC.ValidSpaceGuid)
-				Expect(err).NotTo(HaveOccurred())
+				req.Header.Set("X-Forwarded-Client-Cert", xfccHeader)
 
 				rsp, err := healthHttpClient.Do(req)
 				Expect(err).ToNot(HaveOccurred())
 
 				Expect(rsp.StatusCode).To(Equal(http.StatusOK))
+				Expect(rsp.Body.Close()).To(Succeed())
 			})
 		})
 	})

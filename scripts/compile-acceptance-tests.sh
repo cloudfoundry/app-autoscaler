@@ -4,7 +4,7 @@ set -euo pipefail
 mkdir -p build/acceptance
 
 # Allow environment variables to override for selective builds
-SUITES="${SUITES:-api app broker post_upgrade pre_upgrade run_performance setup_performance}"
+SUITES="${SUITES:-api app broker fips post_upgrade pre_upgrade run_performance setup_performance}"
 OPERATING_SYSTEMS="${TARGET_OS:-linux darwin}"
 ARCHITECTURES="${TARGET_ARCH:-amd64 arm64}"
 
@@ -71,8 +71,8 @@ main() {
 	# Copy test app assets
 	echo "Copying test app assets..."
 	mkdir -p "build/acceptance/assets/app/go_app/build"
-	cp -r "acceptance/assets/app/go_app/build/"* "build/acceptance/assets/app/go_app/build/"
-	cp -r "acceptance/assets/file/" "build/acceptance/assets/file/"
+	cp -R "acceptance/assets/app/go_app/build/"* "build/acceptance/assets/app/go_app/build/"
+	cp -R "acceptance/assets/file/" "build/acceptance/assets/file/"
 }
 
 main
