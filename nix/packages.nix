@@ -11,15 +11,15 @@
 
     major = "4";
     minor = "1";
-    patch = "2";
+    patch = "4";
     version = "${major}.${minor}.${patch}";
     src = fetchgit {
       url = "https://github.com/cloudfoundry/app-autoscaler-cli-plugin";
       rev = "refs/tags/v${version}";
-      hash = "sha256-WsX6TY0SOO1HMBfmBlZ6KPeWlLzPJh4t5hmn5aNWPzk=";
+      hash = "sha256-xFN4NwA/nLNiYBxRRJ3RhjuA35q6XBOgRgywhS7c1Vw=";
       fetchSubmodules = true;
     };
-    vendorHash = "sha256-yLI4gYciEqH1vmT4ILuY1gYCm6ehCjh7dazcEib+vkY=";
+    vendorHash = "sha256-FlCzKSNRd+dkK3ucs3kq4lcUkHS3J3ILqMZTt9x+fXs=";
 
     ldflags = ["-s" "-w"
       "-X 'main.BuildMajorVersion=${major}'"
