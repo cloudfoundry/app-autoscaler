@@ -22,6 +22,7 @@ defaults:
     shell: bash
 
 env:
+  GH_REPO: "${{ github.repository }}"
   PR_NUMBER: "${{ github.event.pull_request.number || 'main' }}"
   DEPLOYMENT_NAME: "${{ inputs.deployment_name }}"
   BBL_STATE_PATH: "${{ github.workspace }}/bbl/bbl-state"
@@ -44,7 +45,7 @@ jobs:
         with:
           path: app-autoscaler
       - name: Install devbox
-        uses: jetify-com/devbox-install-action@8c6a66ed6273138b1915457069de78cb52fe3bd7 # v0.15.0
+        uses: jetify-com/devbox-install-action@05e954310554b6122a26b4880d69937f61b1eb2e # v0.16.0
         with:
           enable-cache: 'true'
           project-path: ${{ env.AUTOSCALER_DIR }}
@@ -88,7 +89,7 @@ jobs:
         with:
           path: app-autoscaler
       - name: Install devbox
-        uses: jetify-com/devbox-install-action@8c6a66ed6273138b1915457069de78cb52fe3bd7 # v0.15.0
+        uses: jetify-com/devbox-install-action@05e954310554b6122a26b4880d69937f61b1eb2e # v0.16.0
         with:
           enable-cache: 'true'
           project-path: ${{ env.AUTOSCALER_DIR }}
@@ -121,7 +122,7 @@ jobs:
         with:
           path: app-autoscaler
       - name: Install devbox
-        uses: jetify-com/devbox-install-action@8c6a66ed6273138b1915457069de78cb52fe3bd7 # v0.15.0
+        uses: jetify-com/devbox-install-action@05e954310554b6122a26b4880d69937f61b1eb2e # v0.16.0
         with:
           enable-cache: 'true'
           project-path: ${{ env.AUTOSCALER_DIR }}
