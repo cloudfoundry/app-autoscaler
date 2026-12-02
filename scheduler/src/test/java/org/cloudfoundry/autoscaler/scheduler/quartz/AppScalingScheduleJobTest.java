@@ -5,9 +5,9 @@ import static org.hamcrest.core.Is.is;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.notNull;
 
 import java.io.IOException;
+import java.net.URI;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Date;
@@ -47,11 +47,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
-import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.http.client.ClientHttpRequestFactory;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
-import org.springframework.web.client.ResourceAccessException;
-import org.springframework.web.client.RestOperations;
+import org.springframework.web.client.RestClient;
 
 @SpringBootTest
 public class AppScalingScheduleJobTest {
@@ -61,7 +62,8 @@ public class AppScalingScheduleJobTest {
   private Scheduler memScheduler;
   @MockitoBean private Scheduler scheduler;
   @MockitoBean private ActiveScheduleDao activeScheduleDao;
-  @MockitoSpyBean private RestOperations restOperations;
+  @MockitoSpyBean private RestClient restClient;
+  @MockitoSpyBean private ClientHttpRequestFactory clientHttpRequestFactory;
   @Autowired private TestDataDbUtil testDataDbUtil;
   @Autowired private ApplicationContext applicationContext;
 
@@ -69,6 +71,7 @@ public class AppScalingScheduleJobTest {
   private String scalingEngineUrl;
 
   private AutoCloseable mock;
+  private RestClient.RequestBodyUriSpec scalingEngineRequest;
 
   @BeforeAll
   public static void beforeClass() throws IOException {
@@ -93,8 +96,17 @@ public class AppScalingScheduleJobTest {
     testDataDbUtil.cleanupData(memScheduler);
 
     Mockito.reset(activeScheduleDao);
-    Mockito.reset(restOperations);
+    Mockito.reset(restClient);
+    Mockito.reset(clientHttpRequestFactory);
     Mockito.reset(scheduler);
+    Mockito.doAnswer(
+            invocation -> {
+              scalingEngineRequest =
+                  Mockito.spy((RestClient.RequestBodyUriSpec) invocation.callRealMethod());
+              return scalingEngineRequest;
+            })
+        .when(restClient)
+        .put();
   }
 
   private Scheduler createMemScheduler() throws SchedulerException {
@@ -193,7 +205,7 @@ public class AppScalingScheduleJobTest {
     Mockito.verify(scheduler, Mockito.never()).scheduleJob(any(), any());
 
     // For notify to Scaling Engine
-    Mockito.verify(restOperations, Mockito.never()).put(Mockito.anyString(), notNull());
+    Mockito.verify(restClient, Mockito.never()).put();
   }
 
   @Test
@@ -277,7 +289,7 @@ public class AppScalingScheduleJobTest {
     Mockito.verify(scheduler, Mockito.never()).scheduleJob(any(), any());
 
     // For notify to Scaling Engine
-    Mockito.verify(restOperations, Mockito.never()).put(Mockito.anyString(), Mockito.notNull());
+    Mockito.verify(restClient, Mockito.never()).put();
   }
 
   @Test
@@ -317,7 +329,7 @@ public class AppScalingScheduleJobTest {
 
     // For end job
     Mockito.verify(scheduler, Mockito.never()).scheduleJob(any(), any());
-    Mockito.verify(restOperations, Mockito.never()).put(Mockito.anyString(), notNull());
+    Mockito.verify(restClient, Mockito.never()).put();
   }
 
   @Test
@@ -355,7 +367,7 @@ public class AppScalingScheduleJobTest {
 
     // For end job
     Mockito.verify(scheduler, Mockito.never()).scheduleJob(any(), any());
-    Mockito.verify(restOperations, Mockito.never()).put(Mockito.anyString(), notNull());
+    Mockito.verify(restClient, Mockito.never()).put();
   }
 
   @Test
@@ -392,7 +404,7 @@ public class AppScalingScheduleJobTest {
 
     // For end job
     Mockito.verify(scheduler, Mockito.never()).scheduleJob(any(), any());
-    Mockito.verify(restOperations, Mockito.never()).put(Mockito.anyString(), notNull());
+    Mockito.verify(restClient, Mockito.never()).put();
   }
 
   @Test
@@ -560,7 +572,7 @@ public class AppScalingScheduleJobTest {
     Mockito.verify(scheduler, Mockito.never()).scheduleJob(any(), any());
 
     // For notify to Scaling Engine
-    Mockito.verify(restOperations, Mockito.never()).put(Mockito.anyString(), notNull());
+    Mockito.verify(restClient, Mockito.never()).put();
   }
 
   @Test
@@ -598,7 +610,7 @@ public class AppScalingScheduleJobTest {
         .delete(scheduleId, startJobIdentifier);
 
     // For notify to Scaling Engine
-    Mockito.verify(restOperations, Mockito.never()).delete(Mockito.anyString());
+    Mockito.verify(restClient, Mockito.never()).delete();
   }
 
   @Test
@@ -814,9 +826,11 @@ public class AppScalingScheduleJobTest {
     String appId = activeScheduleEntity.getAppId();
     Long scheduleId = activeScheduleEntity.getId();
 
-    Mockito.doThrow(new ResourceAccessException("test exception"))
-        .when(restOperations)
-        .put(eq(scalingEngineUrl + "/v1/apps/" + appId + "/active_schedules/" + scheduleId), any());
+    URI scalingEngineUri =
+        URI.create(scalingEngineUrl + "/v1/apps/" + appId + "/active_schedules/" + scheduleId);
+    Mockito.doThrow(new IOException("test exception"))
+        .when(clientHttpRequestFactory)
+        .createRequest(scalingEngineUri, HttpMethod.PUT);
 
     TestJobListener testJobListener = new TestJobListener(2);
     memScheduler.getListenerManager().addJobListener(testJobListener);
@@ -844,8 +858,9 @@ public class AppScalingScheduleJobTest {
     assertEndJobArgument(
         triggerArgumentCaptor.getValue(), endJobStartTime, scheduleId, startJobIdentifier);
 
-    // For notify to Scaling Engine
-    assertNotifyScalingEngineForStartJob(activeScheduleEntity, startJobIdentifier);
+    // Both the initial notification and its retry attempt the same HTTP request.
+    Mockito.verify(clientHttpRequestFactory, Mockito.atLeast(2))
+        .createRequest(scalingEngineUri, HttpMethod.PUT);
   }
 
   @Test
@@ -908,7 +923,7 @@ public class AppScalingScheduleJobTest {
   }
 
   private void assertNotifyScalingEngineForStartJob(
-      ActiveScheduleEntity activeScheduleEntity, long startJobIdentifier) {
+      ActiveScheduleEntity activeScheduleEntity, long startJobIdentifier) throws IOException {
     activeScheduleEntity.setStartJobIdentifier(startJobIdentifier);
     String scalingEnginePath =
         scalingEngineUrl
@@ -916,18 +931,25 @@ public class AppScalingScheduleJobTest {
             + activeScheduleEntity.getAppId()
             + "/active_schedules/"
             + activeScheduleEntity.getId();
-    HttpEntity<ActiveScheduleEntity> requestEntity = new HttpEntity<>(activeScheduleEntity);
-    Mockito.verify(restOperations, Mockito.times(1)).put(scalingEnginePath, requestEntity);
+    Mockito.verify(restClient, Mockito.times(1)).put();
+    Mockito.verify(scalingEngineRequest, Mockito.times(1)).uri(scalingEnginePath);
+    Mockito.verify(scalingEngineRequest, Mockito.times(1)).contentType(MediaType.APPLICATION_JSON);
+    Mockito.verify(scalingEngineRequest, Mockito.times(1)).body(activeScheduleEntity);
+    Mockito.verify(clientHttpRequestFactory, Mockito.times(1))
+        .createRequest(URI.create(scalingEnginePath), HttpMethod.PUT);
   }
 
-  private void assertNotifyScalingEngineForEndJob(ActiveScheduleEntity activeScheduleEntity) {
+  private void assertNotifyScalingEngineForEndJob(ActiveScheduleEntity activeScheduleEntity)
+      throws IOException {
     String scalingEnginePathActiveSchedule =
         scalingEngineUrl
             + "/v1/apps/"
             + activeScheduleEntity.getAppId()
             + "/active_schedules/"
             + activeScheduleEntity.getId();
-    Mockito.verify(restOperations, Mockito.times(1)).delete(scalingEnginePathActiveSchedule);
+    Mockito.verify(restClient, Mockito.times(1)).delete();
+    Mockito.verify(clientHttpRequestFactory, Mockito.times(1))
+        .createRequest(URI.create(scalingEnginePathActiveSchedule), HttpMethod.DELETE);
   }
 
   private JobDataMap setupJobDataForSpecificDateSchedule(

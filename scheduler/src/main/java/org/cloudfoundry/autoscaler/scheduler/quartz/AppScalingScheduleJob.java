@@ -18,14 +18,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
 import org.springframework.scheduling.quartz.QuartzJobBean;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.ResourceAccessException;
-import org.springframework.web.client.RestOperations;
+import org.springframework.web.client.RestClient;
 
 /** QuartzJobBean class that executes the job */
 @Component
@@ -46,7 +46,7 @@ public abstract class AppScalingScheduleJob extends QuartzJobBean {
 
   @Autowired ActiveScheduleDao activeScheduleDao;
 
-  @Autowired private RestOperations restOperations;
+  @Autowired private RestClient restClient;
 
   @Autowired MessageBundleResourceHelper messageBundleResourceHelper;
 
@@ -56,7 +56,6 @@ public abstract class AppScalingScheduleJob extends QuartzJobBean {
       JobExecutionContext jobExecutionContext) {
     String appId = activeScheduleEntity.getAppId();
     Long scheduleId = activeScheduleEntity.getId();
-    HttpEntity<ActiveScheduleEntity> requestEntity = new HttpEntity<>(activeScheduleEntity);
 
     try {
       String scalingEnginePathActiveSchedule =
@@ -67,13 +66,19 @@ public abstract class AppScalingScheduleJob extends QuartzJobBean {
             messageBundleResourceHelper.lookupMessage(
                 "scalingengine.notification.activeschedule.start", appId, scheduleId);
         logger.info(message);
-        restOperations.put(scalingEnginePathActiveSchedule, requestEntity);
+        restClient
+            .put()
+            .uri(scalingEnginePathActiveSchedule)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(activeScheduleEntity)
+            .retrieve()
+            .toBodilessEntity();
       } else {
         String message =
             messageBundleResourceHelper.lookupMessage(
                 "scalingengine.notification.activeschedule.remove", appId, scheduleId);
         logger.info(message);
-        restOperations.delete(scalingEnginePathActiveSchedule);
+        restClient.delete().uri(scalingEnginePathActiveSchedule).retrieve().toBodilessEntity();
       }
     } catch (HttpStatusCodeException hce) {
       handleResponse(activeScheduleEntity, scalingAction, hce);
