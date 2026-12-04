@@ -18,8 +18,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.ClientHttpRequestFactory;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
-import org.springframework.web.client.RestOperations;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 @Configuration
 public class RestClientConfig {
@@ -31,9 +30,8 @@ public class RestClientConfig {
   }
 
   @Bean
-  public RestOperations restOperations(ClientHttpRequestFactory clientHttpRequestFactory)
-      throws Exception {
-    return new RestTemplate(clientHttpRequestFactory);
+  public RestClient restClient(ClientHttpRequestFactory clientHttpRequestFactory) {
+    return RestClient.builder().requestFactory(clientHttpRequestFactory).build();
   }
 
   @Bean
