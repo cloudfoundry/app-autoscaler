@@ -6,22 +6,23 @@ import io.prometheus.client.exporter.HTTPServer;
 import org.cloudfoundry.autoscaler.scheduler.conf.CfHttpConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.resttestclient.TestRestTemplate;
-import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
-import org.springframework.http.ResponseEntity;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.annotation.DirtiesContext.ClassMode;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
+import org.springframework.test.web.servlet.client.ExchangeResult;
+import org.springframework.test.web.servlet.client.RestTestClient;
 
-@AutoConfigureTestRestTemplate
+@AutoConfigureRestTestClient
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @DirtiesContext(classMode = ClassMode.BEFORE_CLASS)
 @ActiveProfiles("HealthAuth")
 public class SchedulerHealthEndpointTest {
 
-  @Autowired private TestRestTemplate restTemplate;
+  @Autowired private RestTestClient restTestClient;
 
   @Autowired private HTTPServer metricsServer;
 
@@ -30,14 +31,18 @@ public class SchedulerHealthEndpointTest {
   @Test
   public void givenCorrectCredentialsStandardMetricsShouldBeAvailable() {
 
-    ResponseEntity<String> response =
-        this.restTemplate
-            .withBasicAuth("prometheus", "someHash")
-            .getForEntity(metricsUrl(), String.class);
-    assertThat(response.getStatusCode().value())
+    EntityExchangeResult<String> response =
+        this.restTestClient
+            .get()
+            .uri(metricsUrl())
+            .headers(headers -> headers.setBasicAuth("prometheus", "someHash"))
+            .exchange()
+            .expectBody(String.class)
+            .returnResult();
+    assertThat(response.getStatus().value())
         .describedAs("Http status code should be OK")
         .isEqualTo(200);
-    String result = response.toString();
+    String result = response.getResponseBody();
     assertThat(result)
         .contains("jvm_info")
         .contains("jvm_buffer_pool_used_bytes")
@@ -57,9 +62,14 @@ public class SchedulerHealthEndpointTest {
 
   @Test
   public void givenIncorrectCredentials401ResultShouldBeGiven() {
-    ResponseEntity<String> response =
-        this.restTemplate.withBasicAuth("bad", "auth").getForEntity(metricsUrl(), String.class);
-    assertThat(response.getStatusCode().value()).isEqualTo(401);
+    ExchangeResult response =
+        this.restTestClient
+            .get()
+            .uri(metricsUrl())
+            .headers(headers -> headers.setBasicAuth("bad", "auth"))
+            .exchange()
+            .returnResult();
+    assertThat(response.getStatus().value()).isEqualTo(401);
   }
 
   private String metricsUrl() {
@@ -68,15 +78,20 @@ public class SchedulerHealthEndpointTest {
 
   @Test
   public void givenNoCredentials401ResultShouldBeGiven() {
-    ResponseEntity<String> response = this.restTemplate.getForEntity(metricsUrl(), String.class);
-    assertThat(response.getStatusCode().value()).isEqualTo(401);
+    ExchangeResult response = this.restTestClient.get().uri(metricsUrl()).exchange().returnResult();
+    assertThat(response.getStatus().value()).isEqualTo(401);
   }
 
   @Test
   public void givenCorrectPasswordAndWrongUsernameFailsWith401() {
-    ResponseEntity<String> response =
-        this.restTemplate.withBasicAuth("bad", "someHash").getForEntity(metricsUrl(), String.class);
-    assertThat(response.getStatusCode().value()).isEqualTo(401);
+    ExchangeResult response =
+        this.restTestClient
+            .get()
+            .uri(metricsUrl())
+            .headers(headers -> headers.setBasicAuth("bad", "someHash"))
+            .exchange()
+            .returnResult();
+    assertThat(response.getStatus().value()).isEqualTo(401);
   }
 
   /**
@@ -84,29 +99,36 @@ public class SchedulerHealthEndpointTest {
    */
   @Test
   public void testHealthEndpointWithValidBasicAuthReturns200() {
-    ResponseEntity<String> response =
-        restTemplate
-            .withBasicAuth("health-username", "health-password")
-            .getForEntity(getHealthUrl(), String.class);
+    EntityExchangeResult<String> response =
+        restTestClient
+            .get()
+            .uri(getHealthUrl())
+            .headers(headers -> headers.setBasicAuth("health-username", "health-password"))
+            .exchange()
+            .expectBody(String.class)
+            .returnResult();
 
-    assertThat(response.getStatusCode().value()).isEqualTo(200);
-    assertThat(response.getBody()).contains("\"status\":\"UP\"");
+    assertThat(response.getStatus().value()).isEqualTo(200);
+    assertThat(response.getResponseBody()).contains("\"status\":\"UP\"");
   }
 
   @Test
   public void testHealthEndpointWithInvalidValidBasicAuthReturns401() {
-    ResponseEntity<String> response =
-        restTemplate
-            .withBasicAuth("wrong-user", "wrong-password")
-            .getForEntity(getHealthUrl(), String.class);
+    ExchangeResult response =
+        restTestClient
+            .get()
+            .uri(getHealthUrl())
+            .headers(headers -> headers.setBasicAuth("wrong-user", "wrong-password"))
+            .exchange()
+            .returnResult();
 
-    assertThat(response.getStatusCode().value()).isEqualTo(401);
+    assertThat(response.getStatus().value()).isEqualTo(401);
   }
 
   @Test
   public void testHealthEndpointWithoutBasicAuthReturns401() {
-    ResponseEntity<String> response = restTemplate.getForEntity(getHealthUrl(), String.class);
-    assertThat(response.getStatusCode().value()).isEqualTo(401);
+    ExchangeResult response = restTestClient.get().uri(getHealthUrl()).exchange().returnResult();
+    assertThat(response.getStatus().value()).isEqualTo(401);
   }
 
   private String getHealthUrl() {

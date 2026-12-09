@@ -44,7 +44,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.ResourceAccessException;
-import org.springframework.web.client.RestOperations;
+import org.springframework.web.client.RestClient;
 import tools.jackson.databind.ObjectMapper;
 
 /** Service class to persist the schedule entity in the database and create scheduled job. */
@@ -56,7 +56,7 @@ public class ScheduleManager {
   @Autowired private ActiveScheduleDao activeScheduleDao;
   @Autowired private PolicyJsonDao policyJsonDao;
   @Autowired private ScheduleJobManager scheduleJobManager;
-  @Autowired private RestOperations restOperations;
+  @Autowired private RestClient restClient;
   @Autowired private ValidationErrorResult validationErrorResult;
   @Autowired private MessageBundleResourceHelper messageBundleResourceHelper;
 
@@ -482,7 +482,7 @@ public class ScheduleManager {
             "scalingengine.notification.activeschedule.remove", appId, scheduleId);
     logger.info(message);
     try {
-      restOperations.delete(scalingEnginePathActiveSchedule);
+      restClient.delete().uri(scalingEnginePathActiveSchedule).retrieve().toBodilessEntity();
     } catch (HttpStatusCodeException hce) {
 
       String errorMessage =
