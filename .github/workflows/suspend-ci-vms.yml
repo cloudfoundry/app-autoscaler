@@ -20,8 +20,12 @@ jobs:
       - name: set up gcloud
         uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
 
+      - name: verify gcloud auth
+        run: gcloud compute instances list --limit=1 --format=none
+
       - name: suspend VMs
         run: |
+          set -o pipefail
           gcloud compute instances list --filter="networkInterfaces.network:autoscaler-network" --format="value(name,zone)" --sort-by="labels.deployment:bosh" | while read -r INSTANCE_NAME ZONE; do
             if ! gcloud compute instances suspend "$INSTANCE_NAME" --zone="$ZONE" --async; then
               echo "failed to initiate suspending $INSTANCE_NAME in $ZONE, continuing with next instance"
