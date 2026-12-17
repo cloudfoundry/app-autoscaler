@@ -5,8 +5,6 @@ spring:
     application:
         name: scheduler
     mvc:
-        pathmatch:
-            matching-strategy: ant-path-matcher
         servlet:
             load-on-startup: 1
     aop:
