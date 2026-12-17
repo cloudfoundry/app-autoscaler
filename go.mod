@@ -1,6 +1,6 @@
 module code.cloudfoundry.org/app-autoscaler/src/autoscaler
 
-go 1.26.5
+go 1.26.8
 
 require (
 	code.cloudfoundry.org/brokerapi/v13 v13.0.25
