@@ -1361,41 +1361,41 @@
         }
       }
     },
-    "maven@3.10.1": {
-      "last_modified": "2026-11-23T13:34:36Z",
-      "resolved": "github:NixOS/nixpkgs/332be32d7d0c4a8958a51915e145e99171b16107#maven",
+    "maven@3.10.2": {
+      "last_modified": "2026-12-15T06:00:05Z",
+      "resolved": "github:NixOS/nixpkgs/082643466abda56ec087bdb1279e1e1777d9c5ca#maven",
       "source": "devbox-search",
-      "version": "3.10.1",
+      "version": "3.10.2",
       "systems": {
         "aarch64-darwin": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/4am3p7gnhwv4alc81y7gw007m9wrd264-maven-3.10.1",
+              "path": "/nix/store/5kcij4l654pbqrnbz7a67pzz0yd7lzrw-maven-3.10.2",
               "default": true
             }
           ],
-          "store_path": "/nix/store/4am3p7gnhwv4alc81y7gw007m9wrd264-maven-3.10.1"
+          "store_path": "/nix/store/5kcij4l654pbqrnbz7a67pzz0yd7lzrw-maven-3.10.2"
         },
         "aarch64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/sspi9n9z6c429xy1smc10nnz3k6ycf5i-maven-3.10.1",
+              "path": "/nix/store/s1xi4jq39kyz2rsy5hk3vihxv9ax4bsj-maven-3.10.2",
               "default": true
             }
           ],
-          "store_path": "/nix/store/sspi9n9z6c429xy1smc10nnz3k6ycf5i-maven-3.10.1"
+          "store_path": "/nix/store/s1xi4jq39kyz2rsy5hk3vihxv9ax4bsj-maven-3.10.2"
         },
         "x86_64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/7834f9c1xvicbzr4syhysdvnv2bjs779-maven-3.10.1",
+              "path": "/nix/store/r68kdcbzxzin7ar61pmim3hycyh3kh74-maven-3.10.2",
               "default": true
             }
           ],
-          "store_path": "/nix/store/7834f9c1xvicbzr4syhysdvnv2bjs779-maven-3.10.1"
+          "store_path": "/nix/store/r68kdcbzxzin7ar61pmim3hycyh3kh74-maven-3.10.2"
         }
       }
     },
