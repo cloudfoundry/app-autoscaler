@@ -65,8 +65,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.client.ExpectedCount;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.ResourceAccessException;
-import org.springframework.web.client.RestOperations;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 import tools.jackson.core.JacksonException;
 
 @ExtendWith(MockitoExtension.class)
@@ -91,7 +90,7 @@ public class ScheduleManagerTest {
 
   @Autowired private TestDataDbUtil testDataDbUtil;
 
-  @MockitoSpyBean private RestOperations restOperations;
+  @MockitoSpyBean private RestClient restClient;
 
   @Value("${autoscaler.scalingengine.url}")
   private String scalingEngineUrl;
@@ -106,8 +105,11 @@ public class ScheduleManagerTest {
     Mockito.reset(specificDateScheduleDao);
     Mockito.reset(recurringScheduleDao);
     Mockito.reset(activeScheduleDao);
-    Mockito.reset(restOperations);
-    mockServer = MockRestServiceServer.createServer((RestTemplate) restOperations);
+    Mockito.reset(restClient);
+    RestClient.Builder builder = restClient.mutate();
+    mockServer = MockRestServiceServer.bindTo(builder).build();
+    RestClient mockClient = builder.build();
+    Mockito.doAnswer(invocation -> mockClient.delete()).when(restClient).delete();
   }
 
   @Test
@@ -524,8 +526,8 @@ public class ScheduleManagerTest {
 
     Mockito.when(activeScheduleDao.findByAppId(appId)).thenReturn(activeScheduleEntities);
     Mockito.doThrow(new ResourceAccessException("test resource access exception"))
-        .when(restOperations)
-        .delete(Mockito.anyString());
+        .when(restClient)
+        .delete();
 
     try {
       scheduleManager.deleteSchedules(appId);
