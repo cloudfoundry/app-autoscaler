@@ -657,8 +657,8 @@ github.com/chzyer/logex v1.1.10/go.mod h1:+Ywpsq7O8HXn0nuIou7OrIPyXbp3wmkHB+jjWR
 github.com/chzyer/readline v0.0.0-20180603132655-2972be24d48e/go.mod h1:nSuG5e5PlCu98SY8svDHJxuZscDgtXS6KTTbou5AhLI=
 github.com/chzyer/test v0.0.0-20180213035817-a1ea475d72b1/go.mod h1:Q3SI9o4m/ZMnBNeIyt5eFwwo7qiLfzFZmjNmxjkiQlU=
 github.com/client9/misspell v0.3.4/go.mod h1:qj6jICC3Q7zFZvVWo7KLAzC3yx5G7kyvSDkc90ppPyw=
-github.com/cloudfoundry-community/go-cfenv v1.25.0 h1:voxsskgQDxFL0V1ql3etUg64rU16wwaJr4KNSOYMiZM=
-github.com/cloudfoundry-community/go-cfenv v1.25.0/go.mod h1:+pbxxoszkmO2GPc4G53ePsn2fs9+6SDY80+9/2cVe+A=
+github.com/cloudfoundry-community/go-cfenv v1.25.1 h1:7DE4r0nesN7Q6c1FF6TdfnC9vg6egxnLnR0pYlwWCNY=
+github.com/cloudfoundry-community/go-cfenv v1.25.1/go.mod h1:nPmbeqobNjpWEwaZVh+DUJTlIveFVXRF5GsCDABaO/o=
 github.com/cloudfoundry/go-cfclient/v3 v3.0.0-beta.1 h1:y0f4/xA3fn8WlUnA4dPpoRbhhL/65ktG8uHZe8aF4ZE=
 github.com/cloudfoundry/go-cfclient/v3 v3.0.0-beta.1/go.mod h1:cwg8bywOst/2c5huQgBIbA5gcI4g8DLov00cJaDaFy0=
 github.com/cncf/udpa/go v0.0.0-20191209042840-269d4d468f6f/go.mod h1:M8M6+tZqaGXZJjfX53e64911xZQV5JYwmTeXPW+k8Sc=
