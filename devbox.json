@@ -1,6 +1,6 @@
 {
   "packages": {
-    "github:joergdw/prspkgs#multiapps-cli-plugin": "",
+    "github:joergdw/prspkgs#multiapps-cli-plugin":   "",
     "github:silvestre/prspkgs#cloud-mta-build-tool": "",
 
     "path:.#app-autoscaler-cli-plugin": "",
@@ -53,7 +53,7 @@
     "xq-xml":               "1.5.1",
     "yq-go":                "4.54.1",
     "fly":                  "8.1.1",
-    "go":                   "1.26.5"
+    "go":                   "1.26.8"
   },
   "shell": {
     "init_hook": [

@@ -1,6 +1,6 @@
 module code.cloudfoundry.org/app-autoscaler/acceptance/assets/app/go_app
 
-go 1.26.5
+go 1.26.8
 
 require (
 	github.com/cloudfoundry-community/go-cfenv v1.25.1

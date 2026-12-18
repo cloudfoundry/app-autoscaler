@@ -17,7 +17,6 @@ import requests
 from bs4 import BeautifulSoup
 from packaging.version import Version
 
-
 DOCS_URL = (
     "https://docs.dynatrace.com/docs/ingest-from/"
     "dynatrace-oneagent/oneagent-and-opentelemetry/configuration"
@@ -47,32 +46,39 @@ def get_supported_version_ranges() -> list[str]:
     resp = requests.get(DOCS_URL, timeout=30)
     resp.raise_for_status()
 
-    soup = BeautifulSoup(resp.text, "html.parser")
+    return parse_supported_version_ranges(resp.text)
 
-    go_panel = soup.find(attrs={"aria-labelledby": "prereq--go"})
-    if not go_panel:
-        print("::error::Go tab panel not found on the Dynatrace docs page")
-        sys.exit(1)
 
-    table = go_panel.find("table")
-    if not table:
-        print("::error::Version table not found in Go tab panel")
-        sys.exit(1)
+def parse_supported_version_ranges(html: str) -> list[str]:
+    """Read the OpenTelemetry version cell in the Go prerequisites section."""
+    soup = BeautifulSoup(html, "html.parser")
+    go_heading = soup.find("h3", id="go")
+    if not go_heading:
+        raise ValueError("Go prerequisites heading not found on the Dynatrace docs page")
 
-    version_spans = table.select(
-        'span[aria-label="Show Dynatrace OneAgent version support info"]'
-    )
-    versions = []
-    for span in version_spans:
-        text_el = span.find(attrs={"data-dt-component": "Text"})
-        if text_el:
-            versions.append(text_el.get_text(strip=True))
+    table = None
+    for element in go_heading.next_elements:
+        if element.name in ("h1", "h2", "h3"):
+            break
+        if element.name == "table":
+            table = element
+            break
+    if table is None:
+        raise ValueError("Version table not found in the Go prerequisites section")
 
-    if not versions:
-        print("::error::No version ranges found in the Dynatrace docs")
-        sys.exit(1)
+    for row in table.find_all("tr"):
+        cells = row.find_all("td")
+        if len(cells) < 2 or cells[0].get_text(strip=True) != "OpenTelemetry":
+            continue
+        # Footnote numbers are not part of the supported versions.
+        for footnote in cells[1].find_all("sup"):
+            footnote.decompose()
+        versions = [version.strip() for version in cells[1].get_text().split(",")]
+        if not all(VERSION_RANGE_PATTERN.fullmatch(version) for version in versions):
+            raise ValueError("Unrecognized version ranges in the Dynatrace Go prerequisites")
+        return versions
 
-    return versions
+    raise ValueError("OpenTelemetry version ranges not found in the Dynatrace Go prerequisites")
 
 
 def is_version_in_range(version_str: str, range_str: str) -> bool:
@@ -93,7 +99,11 @@ def main() -> None:
     sdk_version = get_otel_sdk_version(go_mod_path)
     print(f"OTel SDK version in go.mod: {sdk_version}")
 
-    supported_ranges = get_supported_version_ranges()
+    try:
+        supported_ranges = get_supported_version_ranges()
+    except (requests.RequestException, ValueError) as error:
+        print(f"::error::Unable to check Dynatrace compatibility: {error}")
+        sys.exit(1)
     print(f"Supported version ranges from Dynatrace docs: {supported_ranges}")
 
     for version_range in supported_ranges:
@@ -109,7 +119,7 @@ def main() -> None:
     message = (
         f"The OpenTelemetry SDK version `v{sdk_version}` in `go.mod` is"
         f" **not supported** by Dynatrace OneAgent.\n\n"
-        f"Supported version ranges (from [Dynatrace docs]({DOCS_URL}#prereq--go)):\n"
+        f"Supported version ranges (from [Dynatrace docs]({DOCS_URL}#go)):\n"
     )
     for r in supported_ranges:
         message += f"- `{r}`\n"
