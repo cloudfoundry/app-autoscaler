@@ -40,7 +40,7 @@ jobs:
         continue-on-error: true
 
       - name: Request changes on PR
-        if: steps.check.outcome == 'failure' && github.event_name == 'pull_request'
+        if: steps.check.outputs.supported == 'false' && steps.check.outputs.comment_body != '' && github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
           COMMENT_BODY: ${{ steps.check.outputs.comment_body }}
@@ -68,8 +68,8 @@ jobs:
               -f event="DISMISS"
           fi
 
-      - name: Fail if unsupported
-        if: steps.check.outcome == 'failure'
+      - name: Fail if compatibility check failed
+        if: ${{ !cancelled() && steps.check.outcome == 'failure' }}
         env:
           COMMENT_BODY: ${{ steps.check.outputs.comment_body }}
         run: |
