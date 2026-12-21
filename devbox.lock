@@ -654,41 +654,41 @@
         }
       }
     },
-    "ginkgo@2.34.0": {
-      "last_modified": "2026-11-29T13:33:18Z",
-      "resolved": "github:NixOS/nixpkgs/d9479961b0aad699cf4ab2f6b5b4d8751dabeaea#ginkgo",
+    "ginkgo@2.36.0": {
+      "last_modified": "2026-12-17T07:46:21Z",
+      "resolved": "github:NixOS/nixpkgs/1e69be93f90631933f1b6cb823bc985c152d2575#ginkgo",
       "source": "devbox-search",
-      "version": "2.34.0",
+      "version": "2.36.0",
       "systems": {
         "aarch64-darwin": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/m2xjap5wrb4ylnsc7zjl1rffjic5lj3v-ginkgo-2.34.0",
+              "path": "/nix/store/r86spqm0jrz3yd6fbayk2b8x9vffmspq-ginkgo-2.36.0",
               "default": true
             }
           ],
-          "store_path": "/nix/store/m2xjap5wrb4ylnsc7zjl1rffjic5lj3v-ginkgo-2.34.0"
+          "store_path": "/nix/store/r86spqm0jrz3yd6fbayk2b8x9vffmspq-ginkgo-2.36.0"
         },
         "aarch64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/z8mf3iy0dqlgvd0nbvkd2c9vrh170glk-ginkgo-2.34.0",
+              "path": "/nix/store/4s9pdcg8n72ad9ryh0flrays5acx51zn-ginkgo-2.36.0",
               "default": true
             }
           ],
-          "store_path": "/nix/store/z8mf3iy0dqlgvd0nbvkd2c9vrh170glk-ginkgo-2.34.0"
+          "store_path": "/nix/store/4s9pdcg8n72ad9ryh0flrays5acx51zn-ginkgo-2.36.0"
         },
         "x86_64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/m59qyr2jqv1hy2byanac4347n1vh27b4-ginkgo-2.34.0",
+              "path": "/nix/store/0i64ldckz89vna6abcyjrv3dl09n8p64-ginkgo-2.36.0",
               "default": true
             }
           ],
-          "store_path": "/nix/store/m59qyr2jqv1hy2byanac4347n1vh27b4-ginkgo-2.34.0"
+          "store_path": "/nix/store/0i64ldckz89vna6abcyjrv3dl09n8p64-ginkgo-2.36.0"
         }
       }
     },
