@@ -30,7 +30,7 @@ jobs:
           reporter: github-pr-check
           fail_level: error
       - name: actionlint
-        uses: reviewdog/action-actionlint@baca625080939c679f32b67cc19d618524b0adc2 # v1
+        uses: reviewdog/action-actionlint@d45c560fb3782db3d1dfa463ee1922f9ece3efa5 # v1
         with:
           reporter: github-pr-review
       - name: markdownlint
