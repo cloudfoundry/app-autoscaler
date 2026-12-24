@@ -1196,41 +1196,41 @@
         }
       }
     },
-    "jdt-language-server@1.63.0": {
-      "last_modified": "2026-11-29T13:33:18Z",
-      "resolved": "github:NixOS/nixpkgs/d9479961b0aad699cf4ab2f6b5b4d8751dabeaea#jdt-language-server",
+    "jdt-language-server@1.64.0": {
+      "last_modified": "2026-12-17T07:46:21Z",
+      "resolved": "github:NixOS/nixpkgs/1e69be93f90631933f1b6cb823bc985c152d2575#jdt-language-server",
       "source": "devbox-search",
-      "version": "1.63.0",
+      "version": "1.64.0",
       "systems": {
         "aarch64-darwin": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/qbhsri598ipc8259vzd7a8vmxz6m05j9-jdt-language-server-1.63.0",
+              "path": "/nix/store/dkn8q35lyzwrvb9aiakc5lqjsia9ksz7-jdt-language-server-1.64.0",
               "default": true
             }
           ],
-          "store_path": "/nix/store/qbhsri598ipc8259vzd7a8vmxz6m05j9-jdt-language-server-1.63.0"
+          "store_path": "/nix/store/dkn8q35lyzwrvb9aiakc5lqjsia9ksz7-jdt-language-server-1.64.0"
         },
         "aarch64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/7rkhijp6d1qmckfcj8cz8l9nja990aj6-jdt-language-server-1.63.0",
+              "path": "/nix/store/fink54b2d4kbbk1f5wvf8zd8d5g8fjgk-jdt-language-server-1.64.0",
               "default": true
             }
           ],
-          "store_path": "/nix/store/7rkhijp6d1qmckfcj8cz8l9nja990aj6-jdt-language-server-1.63.0"
+          "store_path": "/nix/store/fink54b2d4kbbk1f5wvf8zd8d5g8fjgk-jdt-language-server-1.64.0"
         },
         "x86_64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/bzy1dw076mfakl25nldiwfr7n4hy4d93-jdt-language-server-1.63.0",
+              "path": "/nix/store/anrqas18vdfp4awm9shbjbvvmidkms8s-jdt-language-server-1.64.0",
               "default": true
             }
           ],
-          "store_path": "/nix/store/bzy1dw076mfakl25nldiwfr7n4hy4d93-jdt-language-server-1.63.0"
+          "store_path": "/nix/store/anrqas18vdfp4awm9shbjbvvmidkms8s-jdt-language-server-1.64.0"
         }
       }
     },
