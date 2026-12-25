@@ -1707,50 +1707,50 @@
         }
       }
     },
-    "python@3.15.2": {
-      "last_modified": "2026-11-29T13:33:18Z",
+    "python@3.15.3": {
+      "last_modified": "2026-12-24T13:03:40Z",
       "plugin_version": "0.0.5",
-      "resolved": "github:NixOS/nixpkgs/d9479961b0aad699cf4ab2f6b5b4d8751dabeaea#python315",
+      "resolved": "github:NixOS/nixpkgs/c6886d43ba48ee635b6fdd0959ce725b4d72efd2#python315",
       "source": "devbox-search",
-      "version": "3.15.2",
+      "version": "3.15.3",
       "systems": {
         "aarch64-darwin": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/c06yyxp2r8sfc91c8hzhy18izwvfjj6d-python3-3.15.2",
+              "path": "/nix/store/bgvmjk3l8494y1nq0wylz2br6sdlqrl6-python3-3.15.3",
               "default": true
             }
           ],
-          "store_path": "/nix/store/c06yyxp2r8sfc91c8hzhy18izwvfjj6d-python3-3.15.2"
+          "store_path": "/nix/store/bgvmjk3l8494y1nq0wylz2br6sdlqrl6-python3-3.15.3"
         },
         "aarch64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/50knq1yy6zyrdrpahgpz23a50nla12h1-python3-3.15.2",
+              "path": "/nix/store/5hmn95sdxj114ilyhq79dv9aljl3c06r-python3-3.15.3",
               "default": true
             },
             {
               "name": "debug",
-              "path": "/nix/store/kaxjjx4qxpm1clkcyd6ph74s0cc6i5rg-python3-3.15.2-debug"
+              "path": "/nix/store/k3c801qnkdyvgc6nd249ww8l2jhgj87m-python3-3.15.3-debug"
             }
           ],
-          "store_path": "/nix/store/50knq1yy6zyrdrpahgpz23a50nla12h1-python3-3.15.2"
+          "store_path": "/nix/store/5hmn95sdxj114ilyhq79dv9aljl3c06r-python3-3.15.3"
         },
         "x86_64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/6bglzaziaa56qvxywccbds6n6crvr8kh-python3-3.15.2",
+              "path": "/nix/store/zrkyi8sbqcj61bfqqfij3xab7gsg71zm-python3-3.15.3",
               "default": true
             },
             {
               "name": "debug",
-              "path": "/nix/store/2dh14lz1w2f6ff4nbqhz159688ni99mm-python3-3.15.2-debug"
+              "path": "/nix/store/78gb9i6xx4m9xyi9rw21wnzhnkys7dfg-python3-3.15.3-debug"
             }
           ],
-          "store_path": "/nix/store/6bglzaziaa56qvxywccbds6n6crvr8kh-python3-3.15.2"
+          "store_path": "/nix/store/zrkyi8sbqcj61bfqqfij3xab7gsg71zm-python3-3.15.3"
         }
       }
     },
