@@ -1406,41 +1406,41 @@
       "source": "devbox-search",
       "version": "10.6.12"
     },
-    "oha@1.16.0": {
-      "last_modified": "2026-11-14T08:26:23Z",
-      "resolved": "github:NixOS/nixpkgs/5d2b81a7a3be3e2f832879028e4d60abbf58e9a0#oha",
+    "oha@1.17.0": {
+      "last_modified": "2026-12-26T05:38:13Z",
+      "resolved": "github:NixOS/nixpkgs/dc6ea0273c338051f4e9a3cbfc6f6525e1a04aa0#oha",
       "source": "devbox-search",
-      "version": "1.16.0",
+      "version": "1.17.0",
       "systems": {
         "aarch64-darwin": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/y1brwbywxbv2jssym2y8svbjwkx9wq1m-oha-1.16.0",
+              "path": "/nix/store/iprm44nvq073q64ys34qg8yc4pml8izk-oha-1.17.0",
               "default": true
             }
           ],
-          "store_path": "/nix/store/y1brwbywxbv2jssym2y8svbjwkx9wq1m-oha-1.16.0"
+          "store_path": "/nix/store/iprm44nvq073q64ys34qg8yc4pml8izk-oha-1.17.0"
         },
         "aarch64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/32bjw0iyvy5994mzh28pw5flvlja9npg-oha-1.16.0",
+              "path": "/nix/store/11884b26i31d96darim3675n1nsj20qx-oha-1.17.0",
               "default": true
             }
           ],
-          "store_path": "/nix/store/32bjw0iyvy5994mzh28pw5flvlja9npg-oha-1.16.0"
+          "store_path": "/nix/store/11884b26i31d96darim3675n1nsj20qx-oha-1.17.0"
         },
         "x86_64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/gh8wyd2qjdlbspljbfbxzq9aahgnz5ly-oha-1.16.0",
+              "path": "/nix/store/wmnln1wzwcwz8kd152pqmw5r2l4w969i-oha-1.17.0",
               "default": true
             }
           ],
-          "store_path": "/nix/store/gh8wyd2qjdlbspljbfbxzq9aahgnz5ly-oha-1.16.0"
+          "store_path": "/nix/store/wmnln1wzwcwz8kd152pqmw5r2l4w969i-oha-1.17.0"
         }
       }
     },
