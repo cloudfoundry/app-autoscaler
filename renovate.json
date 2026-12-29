@@ -57,6 +57,7 @@
     {
       "description": "Group Ginkgo CLI and library updates together",
       "groupName": "ginkgo",
+      "skipArtifactsUpdate": true,
       "matchPackageNames": [
         "/onsi/ginkgo/"
       ]
