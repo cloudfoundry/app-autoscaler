@@ -13,7 +13,7 @@ require (
 	code.cloudfoundry.org/tlsconfig v0.69.0
 	github.com/apache/thrift v0.25.0
 	github.com/cenkalti/backoff/v7 v7.1.5
-	github.com/cloudfoundry-community/go-cfenv v1.25.1
+	github.com/cloudfoundry-community/go-cfenv v1.26.0
 	github.com/cloudfoundry/go-cfclient/v3 v3.1.0
 	github.com/go-faster/errors v0.8.0
 	github.com/go-faster/jx v1.2.0
@@ -74,7 +74,7 @@ require (
 	github.com/go-faster/yaml v0.4.6 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/go-task/slim-sprig/v3 v3.0.0 // indirect
-	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
+	github.com/go-viper/mapstructure/v2 v2.6.0 // indirect
 	github.com/google/go-cmp v0.7.0 // indirect
 	github.com/google/pprof v0.0.0-20261213200306-ca7c90aa472b // indirect
 	github.com/grpc-ecosystem/grpc-gateway/v2 v2.32.0 // indirect
