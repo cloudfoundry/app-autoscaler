@@ -6,10 +6,9 @@
     ":label(dependencies)",
     ":automergeAll"
   ],
-  "postUpdateOptions": [
-    "gomodTidy",
-    "gomodUpdateImportPaths"
-  ],
+  "gomod": {
+    "skipArtifactsUpdate": true
+  },
   "platformAutomerge": true,
   "automergeStrategy": "squash",
   "prConcurrentLimit": 5,
