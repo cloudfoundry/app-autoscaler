@@ -59,7 +59,8 @@
       "groupName": "ginkgo",
       "skipArtifactsUpdate": true,
       "matchPackageNames": [
-        "/onsi/ginkgo/"
+        "/onsi/ginkgo/",
+        "ginkgo"
       ]
     },
     {
