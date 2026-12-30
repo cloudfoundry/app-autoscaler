@@ -19,7 +19,6 @@ func (bam *BasicAuthenticationMiddleware) BasicAuthenticationMiddleware(next htt
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		username, password, authOK := r.BasicAuth()
 
-		bam.logger.Info("basic-authentication-middleware", lager.Data{"usernameHash": bam.usernameHash, "passwordHash": bam.passwordHash})
 		if bam.usernameHash == nil && bam.passwordHash == nil {
 			next.ServeHTTP(w, r)
 			return
