@@ -46,7 +46,7 @@ require (
 	golang.org/x/crypto v0.61.0
 	golang.org/x/exp v0.0.0-20261221221335-b60be12c2001
 	golang.org/x/time v0.16.0
-	google.golang.org/grpc v1.85.0
+	google.golang.org/grpc v1.86.0
 )
 
 require (
