@@ -1,20 +1,26 @@
 package org.cloudfoundry.autoscaler.scheduler.filter;
 
+import io.prometheus.client.CollectorRegistry;
+import io.prometheus.client.exporter.common.TextFormat;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.security.cert.CertificateException;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 import java.util.Base64;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.cloudfoundry.autoscaler.scheduler.conf.CfHttpConfiguration;
 import org.cloudfoundry.autoscaler.scheduler.conf.CfServerConfiguration;
+import org.springframework.boot.cloud.CloudPlatform;
 import org.springframework.core.annotation.Order;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -30,7 +36,8 @@ public class HttpAuthFilter extends OncePerRequestFilter {
   private static final String HEALTH_ENDPOINT = "/health";
 
   private final CfServerConfiguration cfServerConfiguration;
-  private final CfHttpConfiguration cfHttpConfiguration;
+  private final XfccChainVerifier chainVerifier;
+  private final Environment environment;
 
   @Override
   protected void doFilterInternal(
@@ -39,7 +46,7 @@ public class HttpAuthFilter extends OncePerRequestFilter {
 
     String forwardedProto = request.getHeader("X-Forwarded-Proto");
     boolean isHealthEndpoint = request.getRequestURI().contains(HEALTH_ENDPOINT);
-    boolean isCfPort = isCfPort(request);
+    boolean isCfPort = CloudPlatform.CLOUD_FOUNDRY.isActive(environment);
 
     log.info(
         "Received {} request, scheme={},X-Forwarded-Proto={}, isHealthEndpoint={}, isCfPort={},"
@@ -56,10 +63,9 @@ public class HttpAuthFilter extends OncePerRequestFilter {
       return;
     }
 
-    // XFCC authorization only applies to the CF server port, which sits behind the gorouter that
-    // injects the X-Forwarded-Client-Cert header. The BOSH (main) port is a direct mTLS listener
-    // (client-auth: NEED), so the TLS handshake already authenticates the peer and no XFCC header
-    // is present.
+    // On CF, the primary connector uses the runtime PORT and requires XFCC authorization.
+    // Outside CF, the sole application listener authenticates the peer through native mTLS
+    // (client-auth: NEED).
     if (!isCfPort) {
       filterChain.doFilter(request, response);
       return;
@@ -78,31 +84,34 @@ public class HttpAuthFilter extends OncePerRequestFilter {
     filterChain.doFilter(request, response);
   }
 
-  private boolean isCfPort(HttpServletRequest request) {
-    int cfPort = cfHttpConfiguration.getPort();
-    // cfPort == 0 means no CF connector is configured (pure BOSH deployment)
-    return cfPort != 0 && request.getLocalPort() == cfPort;
-  }
-
   private boolean isAuthorized(String xfccHeader, HttpServletResponse response) throws IOException {
     log.info(
         "X-Forwarded-Client-Cert header received ... checking authorized cf organization and space"
             + " in Organizational Unit");
+    X509Certificate certificate;
     try {
-      String organizationalUnit = extractOrganizationalUnit(xfccHeader);
-      // Validate both key-value pairs in OrganizationalUnit
-      if (!isValidOrganizationalUnit(organizationalUnit)) {
-        log.warn("Unauthorized OrganizationalUnit: {}", organizationalUnit);
-        response.sendError(HttpServletResponse.SC_FORBIDDEN, "Unauthorized OrganizationalUnit");
-        return false;
-      }
-      return true;
+      certificate = parseCertificate(xfccHeader);
     } catch (CertificateException | IllegalArgumentException e) {
       log.warn("Invalid certificate: {}", e.getMessage());
       response.sendError(
           HttpServletResponse.SC_BAD_REQUEST, "Invalid certificate: " + e.getMessage());
       return false;
     }
+    try {
+      chainVerifier.verify(certificate);
+    } catch (GeneralSecurityException e) {
+      log.warn("XFCC certificate chain verification failed");
+      response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Untrusted client certificate");
+      return false;
+    }
+    String organizationalUnit = certificate.getSubjectX500Principal().getName();
+    // Validate both key-value pairs in OrganizationalUnit
+    if (!isValidOrganizationalUnit(organizationalUnit)) {
+      log.warn("Unauthorized OrganizationalUnit: {}", organizationalUnit);
+      response.sendError(HttpServletResponse.SC_FORBIDDEN, "Unauthorized OrganizationalUnit");
+      return false;
+    }
+    return true;
   }
 
   private void handleHealthEndpoint(HttpServletRequest request, HttpServletResponse response)
@@ -130,9 +139,10 @@ public class HttpAuthFilter extends OncePerRequestFilter {
     }
 
     response.setStatus(HttpServletResponse.SC_OK);
-    response.setContentType("application/json");
-    response.getWriter().write("{\"status\":\"UP\"}");
-    response.getWriter().flush();
+    response.setContentType(TextFormat.CONTENT_TYPE_004);
+    try (Writer writer = response.getWriter()) {
+      TextFormat.write004(writer, CollectorRegistry.defaultRegistry.metricFamilySamples());
+    }
   }
 
   private String[] decodeBasicAuth(String authHeader) {
@@ -146,23 +156,15 @@ public class HttpAuthFilter extends OncePerRequestFilter {
     }
   }
 
-  private String extractOrganizationalUnit(String certValue) throws CertificateException {
-    X509Certificate certificate = parseCertificate(certValue);
-    return certificate.getSubjectX500Principal().getName();
-  }
-
   private X509Certificate parseCertificate(String certValue) throws CertificateException {
-    // Extract the base64-encoded certificate from the XFCC header
-    String base64Cert =
-        certValue
-            .replace("-----BEGIN CERTIFICATE-----", "")
-            .replace("-----END CERTIFICATE-----", "")
-            .replaceAll("\\s+", "");
-
-    byte[] decodedCert = Base64.getDecoder().decode(base64Cert);
-
-    CertificateFactory factory = CertificateFactory.getInstance("X.509");
-    return (X509Certificate) factory.generateCertificate(new ByteArrayInputStream(decodedCert));
+    // XFCC contains raw base64-encoded DER or PEM; normalize to PEM for the JCA factory.
+    String pem = certValue.strip();
+    if (!pem.startsWith("-----BEGIN CERTIFICATE-----")) {
+      pem = "-----BEGIN CERTIFICATE-----\n" + pem + "\n-----END CERTIFICATE-----";
+    }
+    return (X509Certificate)
+        CertificateFactory.getInstance("X.509")
+            .generateCertificate(new ByteArrayInputStream(pem.getBytes(StandardCharsets.UTF_8)));
   }
 
   private boolean isValidOrganizationalUnit(String organizationalUnit) {

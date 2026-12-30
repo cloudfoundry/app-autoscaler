@@ -61,7 +61,6 @@ public class RecurringScheduleDaoImplTest {
             .setDefaultInstanceMinCount(1)
             .setDefaultInstanceMaxCount(5)
             .build();
-    ;
     testDataDbUtil.insertRecurringSchedule(entities);
   }
 
@@ -106,7 +105,6 @@ public class RecurringScheduleDaoImplTest {
             .setDefaultInstanceMinCount(1)
             .setDefaultInstanceMaxCount(5)
             .build();
-    ;
     testDataDbUtil.insertRecurringSchedule(entities);
 
     Map<String, String> foundEntityList = recurringScheduleDao.getDistinctAppIdAndGuidList();

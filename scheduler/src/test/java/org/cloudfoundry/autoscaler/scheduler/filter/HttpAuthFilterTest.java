@@ -1,6 +1,8 @@
 package org.cloudfoundry.autoscaler.scheduler.filter;
 
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -10,15 +12,18 @@ import jakarta.servlet.FilterChain;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.security.cert.CertificateException;
+import java.security.cert.X509Certificate;
 import java.util.Base64;
 import java.util.stream.Stream;
-import org.cloudfoundry.autoscaler.scheduler.conf.CfHttpConfiguration;
 import org.cloudfoundry.autoscaler.scheduler.conf.CfServerConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.mock.env.MockEnvironment;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
@@ -51,7 +56,8 @@ class HttpAuthFilterTest {
   private HttpAuthFilter httpAuthFilter;
 
   private CfServerConfiguration cfServerConfiguration;
-  private CfHttpConfiguration cfHttpConfiguration;
+  private XfccChainVerifier chainVerifier;
+  private MockEnvironment environment;
 
   private static String readCertResource(String resourcePath) {
     try (InputStream in = HttpAuthFilterTest.class.getResourceAsStream(resourcePath)) {
@@ -82,18 +88,31 @@ class HttpAuthFilterTest {
 
     when(cfServerConfiguration.getHealthserver()).thenReturn(healthServerConfig);
 
-    cfHttpConfiguration = mock(CfHttpConfiguration.class);
-    when(cfHttpConfiguration.getPort()).thenReturn(CF_PORT);
-
     // Default to the CF port so the XFCC-path tests below exercise authorization. Tests covering
     // the BOSH port override the local port explicitly.
     request.setLocalPort(CF_PORT);
 
-    httpAuthFilter = new HttpAuthFilter(cfServerConfiguration, cfHttpConfiguration);
+    chainVerifier = mock(XfccChainVerifier.class);
+    environment = new MockEnvironment().withProperty("spring.main.cloud-platform", "cloud_foundry");
+    httpAuthFilter = new HttpAuthFilter(cfServerConfiguration, chainVerifier, environment);
   }
 
   private static String basicAuth(String raw) {
     return "Basic " + Base64.getEncoder().encodeToString(raw.getBytes());
+  }
+
+  @Test
+  void testChainCertificateExceptionReturnsUnauthorizedNotBadRequest() throws Exception {
+    request.setRequestURI("/v1/apps/an-app-guid/schedules");
+    request.addHeader("X-Forwarded-Client-Cert", VALID_OU_CERT);
+    doThrow(new CertificateException("Untrusted chain"))
+        .when(chainVerifier)
+        .verify(any(X509Certificate.class));
+
+    httpAuthFilter.doFilterInternal(request, response, filterChain);
+
+    assertThat(response.getStatus()).isEqualTo(401);
+    verify(filterChain, never()).doFilter(request, response);
   }
 
   @Test
@@ -156,7 +175,7 @@ class HttpAuthFilterTest {
     httpAuthFilter.doFilterInternal(request, response, filterChain);
 
     assertThat(response.getStatus()).isEqualTo(400);
-    assertThat(response.getErrorMessage()).contains("Invalid certificate");
+    assertThat(response.getErrorMessage()).contains("Invalid certificate:");
     verify(filterChain, never()).doFilter(request, response);
   }
 
@@ -171,10 +190,70 @@ class HttpAuthFilterTest {
     verify(filterChain, never()).doFilter(request, response);
   }
 
+  // --- CF primary connector ------------------------------------------------
+
+  @ParameterizedTest
+  @ValueSource(ints = {0, 8082})
+  void testDoFilterOnCloudFoundryWithoutXfccRejectsRegardlessOfHttpPort(int httpPort)
+      throws Exception {
+    environment.setProperty("spring.main.cloud-platform", "cloud_foundry");
+    environment.setProperty("server.http.port", Integer.toString(httpPort));
+    request.setLocalPort(CF_PORT);
+    request.setRequestURI("/v1/apps/an-app-guid/schedules");
+
+    httpAuthFilter.doFilterInternal(request, response, filterChain);
+
+    assertThat(response.getStatus()).isEqualTo(401);
+    verify(filterChain, never()).doFilter(request, response);
+  }
+
+  @Test
+  void testDoFilterOnCloudFoundryVerifiesChainOnPrimaryConnector() throws Exception {
+    environment.setProperty("spring.main.cloud-platform", "cloud_foundry");
+    when(cfServerConfiguration.getValidOrgGuid()).thenReturn("validorg");
+    when(cfServerConfiguration.getValidSpaceGuid()).thenReturn("validspace");
+    request.setLocalPort(CF_PORT);
+    request.addHeader("X-Forwarded-Client-Cert", VALID_OU_CERT);
+
+    httpAuthFilter.doFilterInternal(request, response, filterChain);
+
+    assertThat(response.getStatus()).isEqualTo(200);
+    verify(chainVerifier).verify(any(X509Certificate.class));
+    verify(filterChain).doFilter(request, response);
+  }
+
+  @Test
+  void testDoFilterOnCloudFoundryRejectsUntrustedChainOnPrimaryConnector() throws Exception {
+    environment.setProperty("spring.main.cloud-platform", "cloud_foundry");
+    request.setLocalPort(CF_PORT);
+    request.addHeader("X-Forwarded-Client-Cert", VALID_OU_CERT);
+    doThrow(new CertificateException("Untrusted chain"))
+        .when(chainVerifier)
+        .verify(any(X509Certificate.class));
+
+    httpAuthFilter.doFilterInternal(request, response, filterChain);
+
+    assertThat(response.getStatus()).isEqualTo(401);
+    verify(filterChain, never()).doFilter(request, response);
+  }
+
+  @Test
+  void testDoFilterOnCloudFoundryHealthRetainsBasicAuth() throws Exception {
+    environment.setProperty("spring.main.cloud-platform", "cloud_foundry");
+    request.setRequestURI("/health");
+    request.addHeader("Authorization", basicAuth(HEALTH_USERNAME + ":" + HEALTH_PASSWORD));
+
+    httpAuthFilter.doFilterInternal(request, response, filterChain);
+
+    assertThat(response.getStatus()).isEqualTo(200);
+    verify(chainVerifier, never()).verify(any(X509Certificate.class));
+  }
+
   // --- BOSH (direct mTLS) port exemption ------------------------------------
 
   @Test
   void testDoFilterOnBoshPortWithoutXfccHeaderForwards() throws Exception {
+    environment.setProperty("spring.main.cloud-platform", "none");
     // The BOSH port is authenticated by mTLS at the TLS layer; no XFCC header is present and the
     // request must still be forwarded rather than rejected with 401.
     request.setLocalPort(BOSH_PORT);
@@ -189,6 +268,7 @@ class HttpAuthFilterTest {
 
   @Test
   void testDoFilterOnBoshPortIgnoresInvalidXfccHeader() throws Exception {
+    environment.setProperty("spring.main.cloud-platform", "none");
     // Even a malformed XFCC header must not cause rejection on the BOSH port; it is simply not
     // inspected there.
     request.setLocalPort(BOSH_PORT);
@@ -203,10 +283,9 @@ class HttpAuthFilterTest {
   }
 
   @Test
-  void testDoFilterWithNoCfConnectorConfiguredForwards() throws Exception {
-    // cfPort == 0 means no CF connector exists (pure BOSH deployment); every request is exempt.
-    when(cfHttpConfiguration.getPort()).thenReturn(0);
-    request.setLocalPort(BOSH_PORT);
+  void testDoFilterOutsideCloudFoundryForwardsRegardlessOfPort() throws Exception {
+    environment.setProperty("spring.main.cloud-platform", "none");
+    request.setLocalPort(CF_PORT);
     request.setRequestURI("/v1/apps/an-app-guid/schedules");
     request.setMethod("PUT");
 
@@ -232,8 +311,7 @@ class HttpAuthFilterTest {
   }
 
   @Test
-  void testDoFilterHttpHealthMissingAuthorizationHeaderReturnsUnauthorized()
-      throws Exception {
+  void testDoFilterHttpHealthMissingAuthorizationHeaderReturnsUnauthorized() throws Exception {
     request.setRequestURI("/health");
     request.setMethod("GET");
 
@@ -244,8 +322,7 @@ class HttpAuthFilterTest {
   }
 
   @Test
-  void testDoFilterHttpHealthNonBasicAuthorizationHeaderReturnsUnauthorized()
-      throws Exception {
+  void testDoFilterHttpHealthNonBasicAuthorizationHeaderReturnsUnauthorized() throws Exception {
     request.setRequestURI("/health");
     request.setMethod("GET");
     request.addHeader("Authorization", "Bearer some-token");

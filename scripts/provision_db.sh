@@ -32,7 +32,7 @@ else
     -c "sudo su - vcap -c \"PSQL_BIN=\\\$(ls -1d /var/vcap/packages/postgres-*/bin/psql | tail -1) && \\\$PSQL_BIN -h 127.0.0.1 -p 5524 -U ${DB_USER} -d postgres -c 'CREATE DATABASE \\\"${DEPLOYMENT_NAME}\\\";'\"" \
     2>&1 || true)
 
-  if echo "$CREATE_OUTPUT" | grep -qE "CREATE DATABASE|already exists"; then
+  if grep -qE "CREATE DATABASE|already exists" <<< "$CREATE_OUTPUT"; then
     echo "Database '${DEPLOYMENT_NAME}' created successfully"
   else
     echo "Error creating database:" >&2
@@ -47,7 +47,7 @@ GRANT_OUTPUT=$(bosh -d "${BOSH_DEPLOYMENT}" ssh "${POSTGRES_INSTANCE}" \
   -c "sudo su - vcap -c \"PSQL_BIN=\\\$(ls -1d /var/vcap/packages/postgres-*/bin/psql | tail -1) && \\\$PSQL_BIN -h 127.0.0.1 -p 5524 -U ${DB_USER} -d ${DEPLOYMENT_NAME} -c 'GRANT ALL PRIVILEGES ON DATABASE \\\"${DEPLOYMENT_NAME}\\\" TO \\\"${APP_DB_USER}\\\"; GRANT ALL PRIVILEGES ON SCHEMA public TO \\\"${APP_DB_USER}\\\"; ALTER SCHEMA public OWNER TO \\\"${APP_DB_USER}\\\";'\"" \
   2>&1 || true)
 
-if echo "$GRANT_OUTPUT" | grep -qE "GRANT|ALTER"; then
+if grep -qE "GRANT|ALTER" <<< "$GRANT_OUTPUT"; then
   echo "Permissions granted successfully to '${APP_DB_USER}'"
 else
   echo "Warning: Could not grant permissions. Output:" >&2

@@ -10,6 +10,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -175,6 +176,15 @@ func startGoRouterProxyTo(portToForward int) {
 func startScheduler() {
 	processMap[Scheduler] = ginkgomon_v2.Invoke(grouper.NewOrdered(os.Interrupt, grouper.Members{
 		{Scheduler, components.Scheduler(schedulerConfPath)},
+	}))
+}
+
+func startSchedulerCFServer() {
+	processMap[Scheduler] = ginkgomon_v2.Invoke(grouper.NewOrdered(os.Interrupt, grouper.Members{
+		{Scheduler, components.Scheduler(schedulerConfPath,
+			"--spring.main.cloud-platform=cloud_foundry",
+			fmt.Sprintf("--server.port=%d", components.Ports[SchedulerCFServer]),
+			"--server.ssl.enabled=false")},
 	}))
 }
 
@@ -380,7 +390,8 @@ func unbindService(brokerUrl *url.URL, bindingId string, appId string, serviceIn
 
 // It is used to provision and bind a service instance to an app
 func provisionAndBind(brokerUrl *url.URL, serviceInstanceId string, orgId string, spaceId string, bindingId string, appId string, httpClient *http.Client) {
-	brokerPort := components.Ports[GolangServiceBroker]
+	brokerPort, err := strconv.Atoi(brokerUrl.Port())
+	Expect(err).WithOffset(1).NotTo(HaveOccurred())
 	resp, err := provisionServiceInstance(brokerUrl, serviceInstanceId, orgId, spaceId, nil, httpClient)
 	Expect(err).WithOffset(1).NotTo(HaveOccurred())
 	Expect(resp.StatusCode).WithOffset(1).To(Equal(http.StatusCreated), fmt.Sprintf("response was '%s'", MustReadAll(resp.Body)))
@@ -430,9 +441,13 @@ func attachPolicy(appId string, policy []byte, apiServerPort int, httpClient *ht
 	return httpClient.Do(req)
 }
 
-func getSchedules(appId string) (*http.Response, error) {
+func getSchedules(appId string, ports ...int) (*http.Response, error) {
 	By("getSchedules")
-	req, err := http.NewRequest("GET", fmt.Sprintf("https://127.0.0.1:%d/v1/apps/%s/schedules", components.Ports[Scheduler], appId), strings.NewReader(""))
+	port := components.Ports[Scheduler]
+	if len(ports) > 0 {
+		port = ports[0]
+	}
+	req, err := http.NewRequest("GET", fmt.Sprintf("https://127.0.0.1:%d/v1/apps/%s/schedules", port, appId), strings.NewReader(""))
 	Expect(err).NotTo(HaveOccurred())
 	req.Header.Set("Content-Type", "application/json")
 	return httpClient.Do(req)
@@ -706,9 +721,9 @@ func checkResponseEmptyAndStatusCode(resp *http.Response, err error, expectedSta
 	Expect(resp.StatusCode).To(Equal(expectedStatus))
 }
 
-func assertScheduleContents(appId string, expectHttpStatus int, expectResponseMap map[string]int) {
+func assertScheduleContents(appId string, expectHttpStatus int, expectResponseMap map[string]int, ports ...int) {
 	By("checking the schedule contents")
-	resp, err := getSchedules(appId)
+	resp, err := getSchedules(appId, ports...)
 	ExpectWithOffset(1, err).NotTo(HaveOccurred(), "Failed to get schedule:%s", err)
 	ExpectWithOffset(1, resp.StatusCode).To(Equal(expectHttpStatus), "Unexpected HTTP status")
 	defer func() { _ = resp.Body.Close() }()

@@ -197,6 +197,16 @@ var _ = Describe("Eventgenerator", func() {
 		})
 	})
 	When("running CF server", func() {
+		BeforeEach(func() {
+			cfConfig := conf
+			cfConfig.CFServer.XFCC.VerificationMode = "off" // Fixtures do not model the platform chain.
+			env, err := testhelpers.CFEnvironment("eventgenerator-config", cfConfig, conf.CFServer.Port,
+				conf.Server.TLS, conf.CFServer.XFCC.ValidOrgGuid, conf.CFServer.XFCC.ValidSpaceGuid)
+			Expect(err).NotTo(HaveOccurred())
+			for key, value := range env {
+				GinkgoT().Setenv(key, value)
+			}
+		})
 		Context("Get /v1/liveness", func() {
 			It("should return 200", func() {
 				cfServerURL.Path = "/v1/liveness"

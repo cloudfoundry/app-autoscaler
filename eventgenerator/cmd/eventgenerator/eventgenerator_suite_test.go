@@ -226,7 +226,7 @@ func initHttpEndPoints() {
 			},
 		},
 	}, nil)
-	err = mockLogCache.Start(10000 + GinkgoParallelProcess())
+	err = mockLogCache.Start(20000 + GinkgoParallelProcess())
 	Expect(err).ToNot(HaveOccurred())
 
 	mockScalingEngine = ghttp.NewUnstartedServer()
@@ -259,7 +259,7 @@ func initConfig() {
 			},
 			Health: helpers.HealthConfig{
 				ServerConfig: helpers.ServerConfig{
-					Port: 8000 + GinkgoParallelProcess(),
+					Port: 18000 + GinkgoParallelProcess(),
 				},
 				BasicAuth: models.BasicAuth{
 					Username: "healthcheckuser",
@@ -311,14 +311,15 @@ func initConfig() {
 		HttpClientTimeout:         &timeout,
 	}
 
-	conf.Health.ServerConfig.Port = 8000 + GinkgoParallelProcess()
+	// Use a suite-specific range as the parallel process index is local to each suite.
+	conf.Health.ServerConfig.Port = 18000 + GinkgoParallelProcess()
 
-	conf.CFServer.Port = 9000 + GinkgoParallelProcess()
+	conf.CFServer.Port = 19000 + GinkgoParallelProcess()
 	conf.CFServer.XFCC.ValidOrgGuid = "org-guid"
 	conf.CFServer.XFCC.ValidSpaceGuid = "space-guid"
 
 	// Configure the server to use the test certs
-	conf.Server.Port = 7000 + GinkgoParallelProcess()
+	conf.Server.Port = 17000 + GinkgoParallelProcess()
 	conf.Server.TLS.KeyFile = filepath.Join(testCertDir, "eventgenerator.key")
 	conf.Server.TLS.CertFile = filepath.Join(testCertDir, "eventgenerator.crt")
 	conf.Server.TLS.CACertFile = filepath.Join(testCertDir, "autoscaler-ca.crt")

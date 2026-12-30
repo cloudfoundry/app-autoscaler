@@ -86,7 +86,7 @@ get_pr_tasks() {
 has_unfinished_tasks() {
 	local tasks
 	tasks=$(get_pr_tasks)
-	if echo "$tasks" | grep -qE ":(RUNNING|PENDING)$"; then
+	if grep -qE ":(RUNNING|PENDING)$" <<< "$tasks"; then
 		return 0
 	fi
 	# Cache state now — CF GCs SUCCEEDED tasks quickly after completion
@@ -96,7 +96,7 @@ has_unfinished_tasks() {
 
 has_failed_tasks() {
 	local tasks="${FINAL_TASK_STATE:-$(get_pr_tasks)}"
-	[[ -n "$tasks" ]] && echo "$tasks" | grep -qvE ":SUCCEEDED$"
+	[[ -n "$tasks" ]] && grep -qvE ":SUCCEEDED$" <<< "$tasks"
 }
 
 format_time() { printf "%dm%02ds" $(($1/60)) $(($1%60)); }

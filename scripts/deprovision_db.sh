@@ -54,7 +54,7 @@ else
     -c "sudo su - vcap -c \"PSQL_BIN=\\\$(ls -1d /var/vcap/packages/postgres-*/bin/psql | tail -1) && \\\$PSQL_BIN -h 127.0.0.1 -p 5524 -U ${DB_USER} -d postgres -c 'DROP DATABASE \\\"${DEPLOYMENT_NAME}\\\";'\"" \
     2>&1 || true)
 
-  if echo "$DROP_OUTPUT" | grep -qE "DROP DATABASE|does not exist"; then
+  if grep -qE "DROP DATABASE|does not exist" <<< "$DROP_OUTPUT"; then
     echo "Database '${DEPLOYMENT_NAME}' dropped successfully"
   else
     echo "Error dropping database:" >&2

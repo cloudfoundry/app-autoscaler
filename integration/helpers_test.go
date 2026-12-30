@@ -125,9 +125,9 @@ func checkApiServerContent(appId string, policyStr []byte, statusCode int, port 
 	checkResponseContent(getPolicy, appId, statusCode, expected, port, httpClient)
 }
 
-func checkSchedulerStatus(appId string, statusCode int) {
+func checkSchedulerStatus(appId string, statusCode int, ports ...int) {
 	By("checking the Scheduler")
-	resp, err := getSchedules(appId)
+	resp, err := getSchedules(appId, ports...)
 	Expect(err).NotTo(HaveOccurred())
 	Expect(resp.StatusCode).To(Equal(statusCode))
 	resp.Body.Close()

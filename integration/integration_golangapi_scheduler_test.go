@@ -8,12 +8,14 @@ import (
 	"net/url"
 	"os"
 	"strconv"
+	"time"
 
 	"code.cloudfoundry.org/app-autoscaler/src/autoscaler/configutil"
 	"code.cloudfoundry.org/app-autoscaler/src/autoscaler/testhelpers"
 	"github.com/google/uuid"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
+	"github.com/tedsuo/ifrit/ginkgomon_v2"
 )
 
 var _ = Describe("Integration_GolangApi_Scheduler", func() {
@@ -502,6 +504,9 @@ var _ = Describe("Integration_GolangApi_Scheduler", func() {
 
 	When("connection to scheduler through the gorouter", func() {
 		BeforeEach(func() {
+			// This scenario explicitly runs the scheduler's sole application listener in CF mode.
+			stopScheduler()
+			startSchedulerCFServer()
 			golangConf := DefaultGolangAPITestConfig()
 
 			golangConf["scheduler"] = YamlValue{
@@ -523,11 +528,13 @@ var _ = Describe("Integration_GolangApi_Scheduler", func() {
 			certFile, err := configutil.MaterializeContentInFile(certTmpDir, "cf.crt", string(cfInstanceCertFileContent))
 			Expect(err).NotTo(HaveOccurred())
 			os.Setenv("CF_INSTANCE_CERT", certFile)
-			os.Setenv("CF_INSTANCE_CA_CERT", certFile)
+			os.Setenv("CF_INSTANCE_CA_CERT", "../test-certs/gorouter-ca.crt")
 
 			keyFile, err := configutil.MaterializeContentInFile(certTmpDir, "cf.key", string(cfInstanceKeyContent))
 			Expect(err).NotTo(HaveOccurred())
 			os.Setenv("CF_INSTANCE_KEY", keyFile)
+			httpClient = testhelpers.CreateClient(certFile, keyFile, "../test-certs/gorouter-ca.crt")
+			httpClientForPublicApi = httpClient
 
 			os.Setenv("VCAP_APPLICATION", `{}`)
 
@@ -542,15 +549,23 @@ var _ = Describe("Integration_GolangApi_Scheduler", func() {
 
 			startGolangApiCFServer()
 			startGoRouterProxyTo(components.Ports[SchedulerCFServer])
+			processMap["api-gorouter-proxy"] = ginkgomon_v2.Invoke(components.GoRouterProxy(
+				components.Ports[GolangAPICFServer], components.Ports[GolangAPIServer]))
+			brokerUrl, err = url.Parse(fmt.Sprintf("https://127.0.0.1:%d", components.Ports[GolangAPIServer]))
+			Expect(err).NotTo(HaveOccurred())
 		})
 
 		AfterEach(func() {
+			ginkgomon_v2.Kill(processMap["api-gorouter-proxy"], 5*time.Second)
 			stopGolangApiServer()
 			stopGoRouterProxy()
 			os.Unsetenv("VCAP_APPLICATION")
 			os.Unsetenv("CF_INSTANCE_KEY")
 			os.Unsetenv("CF_INSTANCE_CA_KEY")
 			os.Unsetenv("CF_INSTANCE_CERT")
+			os.Unsetenv("VCAP_SERVICES")
+			os.Unsetenv("CF_INSTANCE_CA_CERT")
+			os.Unsetenv("PORT")
 		})
 
 		Describe("Create policy", func() {
@@ -569,7 +584,7 @@ var _ = Describe("Integration_GolangApi_Scheduler", func() {
 					doAttachPolicy(appId, policyStr, http.StatusOK, components.Ports[GolangAPIServer], httpClientForPublicApi)
 
 					checkApiServerContent(appId, policyStr, http.StatusOK, components.Ports[GolangAPIServer], httpClientForPublicApi)
-					assertScheduleContents(appId, http.StatusOK, map[string]int{"recurring_schedule": 4, "specific_date": 2})
+					assertScheduleContents(appId, http.StatusOK, map[string]int{"recurring_schedule": 4, "specific_date": 2}, components.Ports[GoRouterProxy])
 				})
 
 				It("fails with an invalid policy", func() {
@@ -577,7 +592,7 @@ var _ = Describe("Integration_GolangApi_Scheduler", func() {
 
 					doAttachPolicy(appId, policyStr, http.StatusBadRequest, components.Ports[GolangAPIServer], httpClientForPublicApi)
 					checkApiServerStatus(appId, http.StatusNotFound, components.Ports[GolangAPIServer], httpClientForPublicApi)
-					checkSchedulerStatus(appId, http.StatusNotFound)
+					checkSchedulerStatus(appId, http.StatusNotFound, components.Ports[GoRouterProxy])
 				})
 			})
 		})

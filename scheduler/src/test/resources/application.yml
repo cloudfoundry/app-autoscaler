@@ -20,12 +20,12 @@ spring:
     ############################################################
     datasource:
         driverClassName: org.postgresql.Driver
-        password: "${DB_PASSWORD:postgres}"
+        password: "${DB_PASSWORD:postgres-fips-pass}"
         url: jdbc:postgresql://${DB_HOST}/autoscaler
         username: "${DB_USERNAME:postgres}"
     policy-db-datasource:
         driverClassName: org.postgresql.Driver
-        password: "${DB_PASSWORD:postgres}"
+        password: "${DB_PASSWORD:postgres-fips-pass}"
         url: jdbc:postgresql://${DB_HOST}/autoscaler
         username: "${DB_USERNAME:postgres}"
 
@@ -123,8 +123,6 @@ scheduler:
 server:
     forward-headers-strategy: framework
     port: 8083
-    http:
-        port: 8082
     ssl:
         ciphers: TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
         enabled-protocols: TLSv1.3

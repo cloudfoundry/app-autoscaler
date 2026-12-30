@@ -3,12 +3,12 @@ package org.cloudfoundry.autoscaler.scheduler.health;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.prometheus.client.exporter.HTTPServer;
-import org.cloudfoundry.autoscaler.scheduler.conf.CfHttpConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.annotation.DirtiesContext.ClassMode;
 import org.springframework.test.context.ActiveProfiles;
@@ -17,19 +17,21 @@ import org.springframework.test.web.servlet.client.ExchangeResult;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 @AutoConfigureRestTestClient
-@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
+@SpringBootTest(
+    webEnvironment = WebEnvironment.RANDOM_PORT,
+    properties = {"spring.main.cloud-platform=cloud_foundry", "server.ssl.enabled=false"})
 @DirtiesContext(classMode = ClassMode.BEFORE_CLASS)
 @ActiveProfiles("HealthAuth")
-public class SchedulerHealthEndpointTest {
+class SchedulerHealthEndpointTest {
 
   @Autowired private RestTestClient restTestClient;
 
   @Autowired private HTTPServer metricsServer;
 
-  @Autowired private CfHttpConfiguration cfHttpConfiguration;
+  @LocalServerPort private int port;
 
   @Test
-  public void givenCorrectCredentialsStandardMetricsShouldBeAvailable() {
+  void givenCorrectCredentialsStandardMetricsShouldBeAvailable() {
 
     EntityExchangeResult<String> response =
         this.restTestClient
@@ -57,11 +59,13 @@ public class SchedulerHealthEndpointTest {
         .contains("jvm_memory_bytes")
         .contains("jvm_memory_pool_bytes")
         .contains("autoscaler_scheduler_data_source")
-        .contains("autoscaler_scheduler_policy_db_data_source");
+        .contains("autoscaler_scheduler_policy_db_data_source")
+        .contains("autoscaler_fips_enabled 0.0")
+        .contains("autoscaler_fips_enforced 0.0");
   }
 
   @Test
-  public void givenIncorrectCredentials401ResultShouldBeGiven() {
+  void givenIncorrectCredentials401ResultShouldBeGiven() {
     ExchangeResult response =
         this.restTestClient
             .get()
@@ -77,13 +81,13 @@ public class SchedulerHealthEndpointTest {
   }
 
   @Test
-  public void givenNoCredentials401ResultShouldBeGiven() {
+  void givenNoCredentials401ResultShouldBeGiven() {
     ExchangeResult response = this.restTestClient.get().uri(metricsUrl()).exchange().returnResult();
     assertThat(response.getStatus().value()).isEqualTo(401);
   }
 
   @Test
-  public void givenCorrectPasswordAndWrongUsernameFailsWith401() {
+  void givenCorrectPasswordAndWrongUsernameFailsWith401() {
     ExchangeResult response =
         this.restTestClient
             .get()
@@ -98,7 +102,7 @@ public class SchedulerHealthEndpointTest {
    * /Health API Tests
    */
   @Test
-  public void testHealthEndpointWithValidBasicAuthReturns200() {
+  void testHealthEndpointWithValidBasicAuthReturns200() {
     EntityExchangeResult<String> response =
         restTestClient
             .get()
@@ -109,11 +113,13 @@ public class SchedulerHealthEndpointTest {
             .returnResult();
 
     assertThat(response.getStatus().value()).isEqualTo(200);
-    assertThat(response.getResponseBody()).contains("\"status\":\"UP\"");
+    assertThat(response.getResponseBody())
+        .contains("autoscaler_fips_enabled 0.0")
+        .contains("autoscaler_fips_enforced 0.0");
   }
 
   @Test
-  public void testHealthEndpointWithInvalidValidBasicAuthReturns401() {
+  void testHealthEndpointWithInvalidValidBasicAuthReturns401() {
     ExchangeResult response =
         restTestClient
             .get()
@@ -126,12 +132,12 @@ public class SchedulerHealthEndpointTest {
   }
 
   @Test
-  public void testHealthEndpointWithoutBasicAuthReturns401() {
+  void testHealthEndpointWithoutBasicAuthReturns401() {
     ExchangeResult response = restTestClient.get().uri(getHealthUrl()).exchange().returnResult();
     assertThat(response.getStatus().value()).isEqualTo(401);
   }
 
   private String getHealthUrl() {
-    return "http://localhost:" + cfHttpConfiguration.getPort() + "/health";
+    return "http://localhost:" + port + "/health";
   }
 }

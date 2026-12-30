@@ -16,7 +16,7 @@ import (
 	"code.cloudfoundry.org/app-autoscaler/src/autoscaler/startup"
 
 	"code.cloudfoundry.org/lager/v3"
-	"github.com/tedsuo/ifrit/grouper"
+	"github.com/cloudfoundry-community/go-cfenv"
 )
 
 func main() {
@@ -30,7 +30,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	startup.SetupEnvironment()
+	startup.SetupEnvironment(conf.FipsMode)
 
 	logger := startup.InitLogger(&conf.Logging, "api")
 
@@ -71,28 +71,15 @@ func main() {
 		credentialProvider, checkBindingFunc, cfClient, httpStatusCollector,
 		rateLimiter, brokerServer)
 
-	mtlsServer, err := publicApiServer.CreateMtlsServer()
-	startup.ExitOnError(err, logger, "failed to create public api http server")
-
-	healthServer, err := publicApiServer.CreateHealthServer()
-	startup.ExitOnError(err, logger, "failed to create health http server")
-
-	brokerHttpServer, err := brokerServer.CreateServer()
-	startup.ExitOnError(err, logger, "failed to create broker http server")
-
-	unifiedServer, err := publicApiServer.CreateCFServer()
-	startup.ExitOnError(err, logger, "failed to create public api http server")
-
-	members := grouper.Members{}
-	members = append(members,
-		grouper.Member{Name: "public_api_http_server", Runner: mtlsServer},
-		grouper.Member{Name: "broker", Runner: brokerHttpServer},
-		grouper.Member{Name: "health_server", Runner: healthServer},
-		grouper.Member{Name: "unified_server", Runner: unifiedServer},
+	applicationServer := startup.ApplicationServer(
+		startup.Server("public_api_http_server", publicApiServer.CreateMtlsServer),
+		startup.Server("unified_server", publicApiServer.CreateCFServer),
 	)
-
-	err = startup.StartServices(logger, members)
-	if err != nil {
-		os.Exit(1)
+	servers := []startup.ServerBuilder{applicationServer}
+	if !cfenv.IsRunningOnCF() {
+		// On CF, the broker routes are served by the unified application listener.
+		servers = append(servers, startup.Server("broker", brokerServer.CreateServer))
 	}
+	servers = append(servers, startup.Server("health_server", publicApiServer.CreateHealthServer))
+	startup.StartService(logger, servers...)
 }
