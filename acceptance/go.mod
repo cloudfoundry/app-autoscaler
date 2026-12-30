@@ -5,7 +5,7 @@ go 1.26.8
 require (
 	github.com/cloudfoundry/cf-test-helpers/v2 v2.13.0
 	github.com/onsi/ginkgo/v2 v2.34.0
-	github.com/onsi/gomega v1.47.6
+	github.com/onsi/gomega v1.47.7
 )
 
 require (
