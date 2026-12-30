@@ -1060,6 +1060,8 @@ github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWD
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
 github.com/tedsuo/ifrit v0.0.0-20260418191334-846868129986 h1:etGVMUNp4ZYI0EoO7MxUKTG187RK8tbwIijDcXtSeL4=
 github.com/tedsuo/ifrit v0.0.0-20260418191334-846868129986/go.mod h1:b0WkuWMdITecmKiTvZnmIffiXD+P1TUysIxv8Mm4m/s=
+github.com/tedsuo/ifrit v0.0.0-20260908181113-dd353a7daa27 h1:gKDGsw+NqSByQPkCbwKfTiTNo+d3tsdjQjKUYVG3jAY=
+github.com/tedsuo/ifrit v0.0.0-20260908181113-dd353a7daa27/go.mod h1:U4gRO4lEOLwO3h4CO9BE6c28VB74a5R+HjCwG7o1Mw0=
 github.com/tidwall/gjson v1.22.2 h1:AlQkGFBbKQkRpU5F7VeHZz66aai/QZLfQlqhQjvnwI4=
 github.com/tidwall/gjson v1.22.2/go.mod h1:+wDZkE4V8QFjojE2MlDrNjac7Y6B8iYqy1x1ZnRPKiM=
 github.com/tidwall/match v1.2.3 h1:6dLWMN3tdDduFuDI+A8hksuu8mGlZoLPseQsBTvZYls=
