@@ -62,7 +62,7 @@ func (l *logCacheFetcher) FetchMetrics(appId string, metricType string, startTim
 }
 
 func (l *logCacheFetcher) getMetricsPromQLAPI(appId string, metricType string, collectionInterval time.Duration) ([]models.AppInstanceMetric, error) {
-	l.logger.Info("get-metric-promql-api", lager.Data{"appId": appId, "metricType": metricType})
+	l.logger.Debug("get-metric-promql-api", lager.Data{"appId": appId, "metricType": metricType})
 	collectionIntervalSeconds := fmt.Sprintf("%.0f", collectionInterval.Seconds())
 	now := time.Now()
 
@@ -78,12 +78,12 @@ func (l *logCacheFetcher) getMetricsPromQLAPI(appId string, metricType string, c
 		metricTypeUnit = models.UnitMilliseconds
 	}
 
-	l.logger.Info("query-promql-api", lager.Data{"query": query})
+	l.logger.Debug("query-promql-api", lager.Data{"query": query})
 	result, err := l.logCacheClient.PromQL(context.Background(), query, logcache.WithPromQLTime(now))
 	if err != nil {
 		return []models.AppInstanceMetric{}, fmt.Errorf("failed getting PromQL result (metricType: %s, appId: %s, collectionInterval: %s, query: %s, time: %s): %w", metricType, appId, collectionIntervalSeconds, query, now.String(), err)
 	}
-	l.logger.Info("received-promql-api-result", lager.Data{"result": result, "query": query})
+	l.logger.Debug("received-promql-api-result", lager.Data{"result": result, "query": query})
 
 	// safeguard: the query ensures that we get a vector but let's double-check
 	vector := result.GetVector()
@@ -149,12 +149,12 @@ func (l *logCacheFetcher) emptyAppInstanceMetrics(appId string, name string, uni
 func (l *logCacheFetcher) getMetricsRestAPI(appId string, metricType string, startTime time.Time, endTime time.Time) ([]models.AppInstanceMetric, error) {
 	filters := l.readOptions(endTime, metricType)
 
-	l.logger.Info("query-rest-api-with-filters", lager.Data{"appId": appId, "metricType": metricType, "startTime": startTime, "endTime": endTime, "filters": l.valuesFrom(filters)})
+	l.logger.Debug("query-rest-api-with-filters", lager.Data{"appId": appId, "metricType": metricType, "startTime": startTime, "endTime": endTime, "filters": l.valuesFrom(filters)})
 	envelopes, err := l.logCacheClient.Read(context.Background(), appId, startTime, filters...)
 	if err != nil {
 		return []models.AppInstanceMetric{}, fmt.Errorf("fail to Read %s metric from %s GoLogCache client: %w", logcache_v1.EnvelopeType_GAUGE, appId, err)
 	}
-	l.logger.Info("received-rest-api-result", lager.Data{"numEnvelopes": len(envelopes)})
+	l.logger.Debug("received-rest-api-result", lager.Data{"numEnvelopes": len(envelopes)})
 
 	metrics := l.envelopeProcessor.GetGaugeMetrics(envelopes, time.Now().UnixNano())
 

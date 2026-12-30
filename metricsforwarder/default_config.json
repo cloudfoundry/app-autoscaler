@@ -9,9 +9,6 @@
         "username": "metricsforwarder"
       }
     },
-    "logging": {
-      "level": "debug"
-    },
     "syslog": {
       "server_address": "log-cache.service.cf.internal",
       "port": 6067
