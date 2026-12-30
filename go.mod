@@ -25,7 +25,7 @@ require (
 	github.com/jackc/pgx/v5 v5.14.1
 	github.com/jmoiron/sqlx v1.4.0
 	github.com/maxbrunsfeld/counterfeiter/v6 v6.14.0
-	github.com/ogen-go/ogen v1.24.0
+	github.com/ogen-go/ogen v1.27.0
 	github.com/onsi/ginkgo/v2 v2.41.0
 	github.com/onsi/gomega v1.47.7
 	github.com/patrickmn/go-cache v2.1.0+incompatible
